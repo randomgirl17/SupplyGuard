@@ -2,52 +2,59 @@
 from pathlib import Path
 from packaging.requirements import Requirement, InvalidRequirement
 
+from app.models.dependency import Dependency
+from app.parsers.base import ParserResult
 
-def parse_requirements_file(file_path: str):
+
+class PythonRequirementsParser:
     """
-    Parse a Python requirements.txt file.
-
-    Returns:
-        A dictionary containing successfully parsed dependencies
-        and lines that could not be parsed.
+    Parser for Python requirements.txt files.
     """
 
-    dependencies = []
-    errors = []
+    def parse(self, file_path: str) -> ParserResult:
 
-    path = Path(file_path)
+        dependencies = []
+        errors = []
 
-    if not path.exists():
-        raise FileNotFoundError(f"Requirements file not found: {file_path}")
+        path = Path(file_path)
 
-    with path.open("r", encoding="utf-8") as file:
-        for line_number, line in enumerate(file, start=1):
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Requirements file not found: {file_path}"
+            )
 
-            line = line.strip()
+        with path.open("r", encoding="utf-8") as file:
+            for line_number, line in enumerate(file, start=1):
 
-            # Ignore empty lines and comments.
-            if not line or line.startswith("#"):
-                continue
+                line = line.strip()
 
-            try:
-                requirement = Requirement(line)
+                if not line or line.startswith("#"):
+                    continue
 
-                dependencies.append({
-                    "name": requirement.name,
-                    "version_specifier": str(requirement.specifier),
-                    "extras": list(requirement.extras),
-                    "marker": str(requirement.marker) if requirement.marker else None,
-                    "url": requirement.url,
-                })
+                try:
+                    requirement = Requirement(line)
 
-            except InvalidRequirement:
-                errors.append({
-                    "line": line_number,
-                    "content": line,
-                    "reason": "Unsupported or invalid requirement syntax",
-                })
+                    dependency = Dependency(
+                        name=requirement.name,
+                        ecosystem="PyPI",
+                        version_specifier=str(requirement.specifier),
+                        extras=list(requirement.extras),
+                        marker=str(requirement.marker)
+                        if requirement.marker else None,
+                        url=requirement.url,
+                        source_file=path.name,
+                    )
 
-    return {
-        "dependencies": dependencies,
-        "errors": errors,
-    }
+                    dependencies.append(dependency)
+
+                except InvalidRequirement:
+                    errors.append({
+                        "line": line_number,
+                        "content": line,
+                        "reason": "Unsupported or invalid requirement syntax",
+                    })
+
+        return {
+            "dependencies": dependencies,
+            "errors": errors,
+        }

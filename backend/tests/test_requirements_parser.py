@@ -1,5 +1,5 @@
 
-from app.parsers.requirements_parsers import parse_requirements_file
+from app.parsers.requirements_parsers import PythonRequirementsParser
 
 
 def test_parse_basic_requirements(tmp_path):
@@ -16,18 +16,23 @@ django~=5.0
         encoding="utf-8",
     )
 
-    result = parse_requirements_file(str(requirements))
+    parser = PythonRequirementsParser()
+    result = parser.parse(str(requirements))
 
     dependencies = result["dependencies"]
 
     assert len(dependencies) == 4
-    assert dependencies[0]["name"] == "requests"
-    assert dependencies[0]["version_specifier"] == "==2.31.0"
-    assert dependencies[1]["name"] == "flask"
-    assert dependencies[1]["version_specifier"] == ">=3.0.0"
-    assert dependencies[2]["name"] == "numpy"
-    assert dependencies[2]["version_specifier"] == ""
-    assert dependencies[3]["name"] == "django"
+
+    assert dependencies[0].name == "requests"
+    assert dependencies[0].version_specifier == "==2.31.0"
+
+    assert dependencies[1].name == "flask"
+    assert dependencies[1].version_specifier == ">=3.0.0"
+
+    assert dependencies[2].name == "numpy"
+    assert dependencies[2].version_specifier == ""
+
+    assert dependencies[3].name == "django"
 
 
 def test_parse_invalid_requirement(tmp_path):
@@ -38,7 +43,8 @@ def test_parse_invalid_requirement(tmp_path):
         encoding="utf-8",
     )
 
-    result = parse_requirements_file(str(requirements))
+    parser = PythonRequirementsParser()
+    result = parser.parse(str(requirements))
 
     assert len(result["dependencies"]) == 1
     assert len(result["errors"]) == 1
@@ -53,9 +59,10 @@ def test_parse_environment_marker(tmp_path):
         encoding="utf-8",
     )
 
-    result = parse_requirements_file(str(requirements))
+    parser = PythonRequirementsParser()
+    result = parser.parse(str(requirements))
 
     dependency = result["dependencies"][0]
 
-    assert dependency["name"] == "importlib-metadata"
-    assert dependency["marker"] == 'python_version < "3.10"'
+    assert dependency.name == "importlib-metadata"
+    assert dependency.marker == 'python_version < "3.10"'
