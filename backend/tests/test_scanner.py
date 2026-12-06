@@ -1,4 +1,4 @@
-
+import json
 from app.parsers.registry import ParserRegistry
 from app.parsers.requirements_parsers import PythonRequirementsParser
 from app.scanner.scanner import DependencyScanner
@@ -165,4 +165,73 @@ def test_scanner_parses_npm_lockfile(tmp_path):
 
     assert result["errors"] == []
     assert "package-lock.json" in result["parsed_files"]
+
+def test_scanner_reconciles_npm_manifest_and_lockfile(tmp_path):
+    project = tmp_path / "complete_project"
+    project.mkdir()
+
+    package_json = {
+        "dependencies": {
+            "express": "^4.18.0",
+            "axios": "^1.6.0"
+        }
+    }
+
+    package_lock = {
+        "name": "complete-project",
+        "lockfileVersion": 3,
+        "packages": {
+            "": {
+                "name": "complete-project"
+            },
+            "node_modules/express": {
+                "version": "4.18.2"
+            },
+            "node_modules/axios": {
+                "version": "1.6.0"
+            },
+            "node_modules/body-parser": {
+                "version": "1.20.2"
+            }
+        }
+    }
+
+    (project / "package.json").write_text(
+        json.dumps(package_json),
+        encoding="utf-8"
+    )
+
+    (project / "package-lock.json").write_text(
+        json.dumps(package_lock),
+        encoding="utf-8"
+    )
+
+    registry = ParserRegistry()
+    registry.register("package-json", NpmParser())
+    registry.register("npm-lock", NpmLockParser())
+
+    scanner = DependencyScanner(registry)
+    result = scanner.scan(str(project))
+
+    dependencies = result["dependencies"]
+
+    assert len(dependencies) == 3
+
+    express = next(d for d in dependencies if d.name == "express")
+    axios = next(d for d in dependencies if d.name == "axios")
+    body_parser = next(
+        d for d in dependencies if d.name == "body-parser"
+    )
+
+    assert express.version_specifier == "^4.18.0"
+    assert express.resolved_version == "4.18.2"
+
+    assert axios.version_specifier == "^1.6.0"
+    assert axios.resolved_version == "1.6.0"
+
+    assert body_parser.resolved_version == "1.20.2"
+
+    assert result["errors"] == []
+    assert len(result["parsed_files"]) == 2
+
 

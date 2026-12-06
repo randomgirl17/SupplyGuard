@@ -25,3 +25,4 @@ class Dependency:
 
     # File from which the dependency was extracted.
     source_file: Optional[str] = None
+    dependency_path: Optional[str] = None

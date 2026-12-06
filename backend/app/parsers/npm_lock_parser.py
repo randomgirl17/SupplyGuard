@@ -87,6 +87,7 @@ class NpmLockParser:
                 version_specifier="",
                 resolved_version=version,
                 source_file=path.name,
+                dependency_path=package_path,
             )
 
             dependencies.append(dependency)
