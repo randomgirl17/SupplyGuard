@@ -3,7 +3,7 @@ from pathlib import Path
 from packaging.requirements import Requirement, InvalidRequirement
 
 from app.models.dependency import Dependency
-from app.parsers.base import ParserResult
+from app.parsers.base import DependencyParser, ParserResult
 
 
 class PythonRequirementsParser:
