@@ -4,7 +4,7 @@ from app.parsers.requirements_parsers import PythonRequirementsParser
 from app.scanner.scanner import DependencyScanner
 from app.parsers.npm_parser import NpmParser
 from app.parsers.npm_lock_parser import NpmLockParser
-
+from app.parsers.default_registry import create_default_registry
 def test_scanner_parses_python_requirements(tmp_path):
 
     project = tmp_path / "project"
@@ -233,5 +233,60 @@ def test_scanner_reconciles_npm_manifest_and_lockfile(tmp_path):
 
     assert result["errors"] == []
     assert len(result["parsed_files"]) == 2
+
+def test_scanner_parses_poetry_lockfile(tmp_path):
+
+    # Create a temporary project directory.
+    project = tmp_path / "poetry_project"
+    project.mkdir()
+
+    # Create a sample Poetry lockfile.
+    lockfile = project / "poetry.lock"
+
+    lockfile.write_text(
+        """
+[[package]]
+name = "requests"
+version = "2.32.3"
+
+[[package]]
+name = "certifi"
+version = "2024.8.30"
+""",
+        encoding="utf-8",
+    )
+
+    # Initialize all implemented parsers.
+    registry = create_default_registry()
+
+    # Create the scanner.
+    scanner = DependencyScanner(registry)
+
+    # Scan the project.
+    result = scanner.scan(str(project))
+
+    dependencies = result["dependencies"]
+
+    # Verify extracted dependencies.
+    assert len(dependencies) == 2
+
+    requests = next(
+        d for d in dependencies if d.name == "requests"
+    )
+
+    certifi = next(
+        d for d in dependencies if d.name == "certifi"
+    )
+
+    assert requests.ecosystem == "PyPI"
+    assert requests.resolved_version == "2.32.3"
+
+    assert certifi.ecosystem == "PyPI"
+    assert certifi.resolved_version == "2024.8.30"
+
+    # Verify scanner results.
+    assert result["errors"] == []
+    assert "poetry.lock" in result["parsed_files"]
+
 
 
