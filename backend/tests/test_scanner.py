@@ -5,6 +5,7 @@ from app.scanner.scanner import DependencyScanner
 from app.parsers.npm_parser import NpmParser
 from app.parsers.npm_lock_parser import NpmLockParser
 from app.parsers.default_registry import create_default_registry
+from app.parsers.default_registry import create_default_registry
 def test_scanner_parses_python_requirements(tmp_path):
 
     project = tmp_path / "project"
@@ -287,6 +288,44 @@ version = "2024.8.30"
     # Verify scanner results.
     assert result["errors"] == []
     assert "poetry.lock" in result["parsed_files"]
+
+def test_scanner_parses_pipfile_lock(tmp_path):
+    import json
+
+    project = tmp_path / "pipenv_project"
+    project.mkdir()
+
+    lockfile = project / "Pipfile.lock"
+
+    data = {
+        "_meta": {},
+        "default": {
+            "requests": {"version": "==2.32.3"}
+        },
+        "develop": {
+            "pytest": {"version": "==8.3.2"}
+        }
+    }
+
+    lockfile.write_text(json.dumps(data), encoding="utf-8")
+
+    registry = create_default_registry()
+    scanner = DependencyScanner(registry)
+
+    result = scanner.scan(str(project))
+    dependencies = result["dependencies"]
+
+    assert len(dependencies) == 2
+
+    requests = next(d for d in dependencies if d.name == "requests")
+    pytest = next(d for d in dependencies if d.name == "pytest")
+
+    assert requests.resolved_version == "2.32.3"
+    assert pytest.resolved_version == "8.3.2"
+
+    assert result["errors"] == []
+    assert "Pipfile.lock" in result["parsed_files"]
+
 
 
 
