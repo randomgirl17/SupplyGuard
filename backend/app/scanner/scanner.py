@@ -60,9 +60,9 @@ class DependencyScanner:
             if directory not in parsed_groups:
                 parsed_groups[directory] = {}
 
-            parsed_groups[directory][file_format] = (
-                result["dependencies"]
-            )
+            parsed_groups[directory].setdefault(
+            file_format, []
+            ).extend(result["dependencies"])
 
             # Step 5: Attach source file information to errors.
             for error in result["errors"]:
