@@ -326,6 +326,84 @@ def test_scanner_parses_pipfile_lock(tmp_path):
     assert result["errors"] == []
     assert "Pipfile.lock" in result["parsed_files"]
 
+def test_scanner_parses_pnpm_lockfile(tmp_path):
+    project = tmp_path / "pnpm_project"
+    project.mkdir()
+
+    lockfile = project / "pnpm-lock.yaml"
+
+    lockfile.write_text(
+        """
+lockfileVersion: '9.0'
+
+packages:
+  express@4.18.2:
+    resolution:
+      integrity: sha512-example
+
+  'axios@1.6.0':
+    resolution:
+      integrity: sha512-example
+""",
+        encoding="utf-8",
+    )
+
+    registry = create_default_registry()
+    scanner = DependencyScanner(registry)
+
+    result = scanner.scan(str(project))
+
+    dependencies = result["dependencies"]
+
+    assert len(dependencies) == 2
+
+    express = next(d for d in dependencies if d.name == "express")
+    axios = next(d for d in dependencies if d.name == "axios")
+
+    assert express.resolved_version == "4.18.2"
+    assert axios.resolved_version == "1.6.0"
+
+    assert result["errors"] == []
+    assert "pnpm-lock.yaml" in result["parsed_files"]
+
+def test_scanner_parses_yarn_lockfile(tmp_path):
+    project = tmp_path / "yarn_project"
+    project.mkdir()
+
+    lockfile = project / "yarn.lock"
+
+    lockfile.write_text(
+        """
+# yarn lockfile v1
+
+express@^4.18.0:
+  version "4.18.2"
+
+axios@^1.6.0:
+  version "1.6.0"
+""",
+        encoding="utf-8",
+    )
+
+    registry = create_default_registry()
+    scanner = DependencyScanner(registry)
+
+    result = scanner.scan(str(project))
+
+    dependencies = result["dependencies"]
+
+    assert len(dependencies) == 2
+
+    express = next(d for d in dependencies if d.name == "express")
+    axios = next(d for d in dependencies if d.name == "axios")
+
+    assert express.resolved_version == "4.18.2"
+    assert axios.resolved_version == "1.6.0"
+
+    assert result["errors"] == []
+    assert "yarn.lock" in result["parsed_files"]
+
+
 
 
 
